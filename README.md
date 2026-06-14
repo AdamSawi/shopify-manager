@@ -1,30 +1,36 @@
 # Shopify Manager
 
-Shopify Manager is a Shopify app with a small backend for reusable Admin API access, local media hosting, and webhook cleanup. It is built from the Shopify app template but the repo has been cleaned up for public use: no real shop domain, no tunnel URL, and no secret tokens are committed.
+Shopify Manager is a Shopify app and backend toolkit for working with the Shopify Admin API from a local or hosted development environment.
 
-## What it does
+It provides an embedded Shopify app, a backend OAuth flow for offline Admin API sessions, local media hosting for product images, and scripts for common administration tasks.
 
-- Shopify app shell with embedded admin UI
-- OAuth-backed Admin API session storage on the backend
-- Local media serving for product image uploads
-- Utility scripts for session inspection, product media, and uninstall webhooks
+## Features
+
+- Embedded Shopify admin app
+- Backend OAuth callback for offline Admin API access
+- File-based session storage for local development
+- Product media upload support through public media URLs
+- Session inspection without exposing access tokens
+- `APP_UNINSTALLED` webhook helper for cleanup
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 20 or newer
+- npm
 - Shopify CLI
-- A Shopify app configured in your Partner account
-- A public HTTPS backend URL for OAuth callback and media hosting
+- A Shopify Partner app
+- A Shopify development store
+- A public HTTPS URL for the backend during OAuth and media uploads
 
-## Setup
+For local development, the public HTTPS URL can come from Shopify CLI tunneling, Cloudflare Tunnel, ngrok, or another HTTPS tunnel.
 
-1. Install dependencies
+## Installation
 
 ```sh
 npm install
 ```
 
-2. Create a local `.env`
+Create a local `.env` file:
 
 ```sh
 SHOPIFY_API_KEY=your-shopify-client-id
@@ -36,13 +42,17 @@ SHOPIFY_SESSION_STORE_PATH=.data/shopify-sessions.json
 PUBLIC_MEDIA_DIR=backend/public/media
 ```
 
-3. Update `shopify.app.toml`
+Update `shopify.app.toml` with the same app and backend values:
 
-- `client_id` should match your Shopify app client id
-- `application_url` should match your public backend URL
-- `redirect_urls` should point to `/api/auth/callback` on that same URL
+```toml
+client_id = "your-shopify-client-id"
+application_url = "https://your-public-backend-url.example"
 
-## Run locally
+[auth]
+redirect_urls = [ "https://your-public-backend-url.example/api/auth/callback" ]
+```
+
+## Running The App
 
 Start the backend:
 
@@ -56,28 +66,106 @@ Start the Shopify app:
 npm run dev
 ```
 
-## Useful commands
+Open the app through Shopify CLI and install it on a development store.
+
+## Backend OAuth
+
+After the backend is running and reachable through `SHOPIFY_APP_URL`, open:
+
+```text
+https://your-public-backend-url.example/api/auth?shop=your-shop.myshopify.com
+```
+
+After Shopify redirects back to the backend, the offline session is stored at:
+
+```text
+.data/shopify-sessions.json
+```
+
+Verify the stored session:
 
 ```sh
 npm run admin:session -- your-shop.myshopify.com
-npm run admin:whoami -- your-shop.myshopify.com
-npm run admin:add-product-media -- --shop your-shop.myshopify.com --product gid://shopify/Product/123 --file test-product.png --dry-run
-npm run admin:app-uninstalled-webhook -- --shop your-shop.myshopify.com --action list
-npm run test:backend
 ```
 
-## Media workflow
+Verify Admin API access:
 
-Put reusable image files in `backend/public/media` or point `PUBLIC_MEDIA_DIR` to another local folder. The backend exposes them under:
+```sh
+npm run admin:whoami -- your-shop.myshopify.com
+```
+
+## Product Media
+
+Shopify product media requires a public URL. Put image files in:
+
+```text
+backend/public/media
+```
+
+The backend serves them as:
 
 ```text
 https://your-public-backend-url.example/media/<filename>
 ```
 
-That URL can be used as `originalSource` for Shopify media writes.
+Dry-run a product media upload:
 
-## Notes
+```sh
+npm run admin:add-product-media -- \
+  --shop your-shop.myshopify.com \
+  --product gid://shopify/Product/1234567890 \
+  --file product-image.png \
+  --alt "Product image" \
+  --dry-run
+```
 
-- Do not commit `.env` or `.data`
-- Keep the app URL and redirect URLs aligned with the backend URL you actually use
-- Keep shop-specific values in local environment files, not in the repo
+Run the upload:
+
+```sh
+npm run admin:add-product-media -- \
+  --shop your-shop.myshopify.com \
+  --product gid://shopify/Product/1234567890 \
+  --file product-image.png \
+  --alt "Product image"
+```
+
+## Webhook Cleanup
+
+List existing app uninstall webhooks:
+
+```sh
+npm run admin:app-uninstalled-webhook -- \
+  --shop your-shop.myshopify.com \
+  --action list
+```
+
+Create the uninstall webhook:
+
+```sh
+npm run admin:app-uninstalled-webhook -- \
+  --shop your-shop.myshopify.com \
+  --action create
+```
+
+When the app is uninstalled, the backend removes the stored offline session for that shop.
+
+## Testing
+
+```sh
+npm run test:backend
+```
+
+## Project Structure
+
+```text
+backend/                 Backend OAuth, session storage, media routes, scripts
+backend/public/media/    Public media folder used for Shopify image uploads
+docs/                    Backend Admin API notes
+extensions/              Shopify app extensions
+shared/                  Shared app utilities and models
+shopify.app.toml         Shopify app configuration
+```
+
+## Security
+
+Do not commit `.env`, `.data`, access tokens, API secrets, or shop-specific session files. The default `.gitignore` excludes those files.
