@@ -1,0 +1,28 @@
+{
+  "name": "shopify-manager",
+  "version": "1.0.0",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "extensions/*"
+  ],
+  "scripts": {
+    "shopify": "shopify",
+    "build": "shopify app build",
+    "dev": "shopify app dev",
+    "info": "shopify app info",
+    "generate": "shopify app generate",
+    "deploy": "shopify app deploy",
+    "backend:dev": "node backend/server.js",
+    "admin:session": "node backend/scripts/sessionStatus.js",
+    "admin:whoami": "node backend/scripts/whoami.js",
+    "admin:add-product-media": "node backend/scripts/addProductMedia.js",
+    "admin:app-uninstalled-webhook": "node backend/scripts/appUninstalledWebhook.js",
+    "test:backend": "node --test backend/*.test.js backend/scripts/*.test.js"
+  },
+  "dependencies": {},
+  "trustedDependencies": [
+    "@shopify/plugin-cloudflare"
+  ],
+  "author": "AdamS",
+  "private": true
+}
